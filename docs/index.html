@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Global Flight Radar</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.5.0/dist/maplibre-gl.css">
+    <link rel="stylesheet" href="/styles.css">
+    <script src="https://unpkg.com/maplibre-gl@5.5.0/dist/maplibre-gl.js" defer></script>
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">GFR</div>
+        <div>
+          <h1>Global Flight Radar</h1>
+          <p id="statusText">Starting live receiver...</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <span class="pill" id="sourcePill">OpenSky</span>
+        <button id="refreshBtn" class="button primary" type="button">Refresh</button>
+      </div>
+    </header>
+
+    <main class="app-shell">
+      <aside class="sidebar" aria-label="Flight filters and results">
+        <section class="stats-grid" aria-label="Live flight totals">
+          <div class="stat">
+            <span>Total</span>
+            <strong id="totalStat">--</strong>
+          </div>
+          <div class="stat">
+            <span>Visible</span>
+            <strong id="visibleStat">--</strong>
+          </div>
+          <div class="stat">
+            <span>Types</span>
+            <strong id="operatorStat">--</strong>
+          </div>
+          <div class="stat">
+            <span>Odd buckets</span>
+            <strong id="unknownStat">--</strong>
+          </div>
+        </section>
+
+        <section class="panel filters">
+          <div class="panel-heading">
+            <h2>Filters</h2>
+            <button id="resetBtn" class="button ghost" type="button">Reset</button>
+          </div>
+
+          <label class="field">
+            <span>Search</span>
+            <input id="searchInput" type="search" placeholder="Callsign, tail, hex, model, owner, operator">
+          </label>
+
+          <div class="grid-two">
+            <label class="field">
+              <span>Operator</span>
+              <select id="operatorSelect"></select>
+            </label>
+
+            <label class="field">
+              <span>Plane type</span>
+              <select id="typeSelect"></select>
+            </label>
+          </div>
+
+          <div class="grid-two">
+            <label class="field">
+              <span>Category</span>
+              <select id="categorySelect"></select>
+            </label>
+
+            <label class="field">
+              <span>Country</span>
+              <select id="countrySelect"></select>
+            </label>
+          </div>
+
+          <div class="grid-two">
+            <label class="field">
+              <span>Odd bucket</span>
+              <select id="weirdSelect"></select>
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Airport proximity</span>
+            <div class="airport-control">
+              <input id="airportInput" list="airportOptions" type="search" placeholder="Type airport name, IATA, or ICAO">
+              <button id="clearAirportBtn" class="button icon" type="button" aria-label="Clear airport">Clear</button>
+            </div>
+            <datalist id="airportOptions"></datalist>
+          </label>
+
+          <label class="field range-field">
+            <span>Radius <strong id="radiusValue">250 km</strong></span>
+            <input id="radiusInput" type="range" min="25" max="900" step="25" value="250">
+          </label>
+
+          <div class="grid-two">
+            <label class="field">
+              <span>Altitude</span>
+              <select id="altitudeSelect">
+                <option value="all">All altitudes</option>
+                <option value="ground">On ground</option>
+                <option value="0-5000">0 to 5,000 ft</option>
+                <option value="5000-10000">5,000 to 10,000 ft</option>
+                <option value="10000-15000">10,000 to 15,000 ft</option>
+                <option value="15000-20000">15,000 to 20,000 ft</option>
+                <option value="20000-25000">20,000 to 25,000 ft</option>
+                <option value="25000-30000">25,000 to 30,000 ft</option>
+                <option value="30000-35000">30,000 to 35,000 ft</option>
+                <option value="35000-40000">35,000 to 40,000 ft</option>
+                <option value="40000-45000">40,000 to 45,000 ft</option>
+                <option value="45000-50000">45,000 to 50,000 ft</option>
+                <option value="50000-plus">Above 50,000 ft</option>
+                <option value="unknown">Unknown altitude</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Status</span>
+              <select id="statusSelect">
+                <option value="all">All states</option>
+                <option value="airborne">Airborne</option>
+                <option value="ground">On ground</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="field range-field">
+            <span>Minimum speed <strong id="speedValue">0 kt</strong></span>
+            <input id="speedInput" type="range" min="0" max="600" step="25" value="0">
+          </label>
+
+          <div class="grid-two">
+            <label class="field">
+              <span>Trails</span>
+              <select id="trailMode">
+                <option value="selected">Selected</option>
+                <option value="visible">Visible</option>
+                <option value="off">Off</option>
+              </select>
+            </label>
+
+            <label class="toggle">
+              <input id="unknownOnly" type="checkbox">
+              <span>Odd only</span>
+            </label>
+          </div>
+
+          <div class="grid-two">
+            <label class="field">
+              <span>Icon size</span>
+              <select id="iconScaleMode">
+                <option value="uniform">Uniform</option>
+                <option value="length">Length estimate</option>
+                <option value="mtow">MTOW estimate</option>
+              </select>
+            </label>
+
+            <label class="toggle">
+              <input id="altitudeLabels" type="checkbox" checked>
+              <span>Altitude labels</span>
+            </label>
+          </div>
+
+          <label class="toggle">
+            <input id="autoRefresh" type="checkbox" checked>
+            <span>Auto refresh</span>
+          </label>
+        </section>
+
+        <section class="panel lookup">
+          <div class="panel-heading">
+            <h2>Plane Lookup</h2>
+            <span id="metadataStatus" class="muted">Indexing metadata...</span>
+          </div>
+          <label class="field">
+            <span>Mass search</span>
+            <input id="planeLookupInput" type="search" placeholder="N757F, A320, Boeing, Cessna 172, owner">
+          </label>
+          <div id="planeLookupResults" class="lookup-list"></div>
+        </section>
+
+        <section class="panel results">
+          <div class="panel-heading">
+            <h2>Aircraft</h2>
+            <span id="listCount" class="muted">0 shown</span>
+          </div>
+          <div id="aircraftList" class="aircraft-list"></div>
+        </section>
+      </aside>
+
+      <section class="map-shell" aria-label="Live flight map">
+        <div id="map"></div>
+        <div id="selectedPanel" class="selected-panel" hidden></div>
+        <div class="legend" aria-label="Category legend">
+          <div><span class="legend-dot commercial"></span>Commercial</div>
+          <div><span class="legend-dot cargo"></span>Cargo</div>
+          <div><span class="legend-dot private"></span>Private</div>
+          <div><span class="legend-dot military"></span>Gov/Mil</div>
+          <div><span class="legend-dot unknown"></span>Odd</div>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

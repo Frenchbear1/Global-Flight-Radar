@@ -1,0 +1,7 @@
+node_modules/
+data/
+server.log
+server.err.log
+smoke-*.png
+public/static-data/
+.env
